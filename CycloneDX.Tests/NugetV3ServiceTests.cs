@@ -453,10 +453,68 @@ namespace CycloneDX.Tests
             var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
 
             Assert.Single(component.Licenses);
-            Assert.Equal("testpackage License", component.Licenses.First().License.Name);
+            Assert.Equal("The license", component.Licenses.First().License.Name);
             Assert.Equal(Convert.ToBase64String(licenseContents), component.Licenses.First().License.Text.Content);
             Assert.Equal("base64", component.Licenses.First().License.Text.Encoding);
             Assert.Equal("text/markdown", component.Licenses.First().License.Text.ContentType);
+        }
+
+        [Theory]
+        // Title is used, ignoring blank lines and surrounding whitespace
+        [InlineData("LICENSE.txt", "Vendor Commercial Software License\n\nCopyright 2026", "Vendor Commercial Software License")]
+        [InlineData("LICENSE.txt", "\r\n\r\n   Vendor Commercial Software License  \r\nText", "Vendor Commercial Software License")]
+        [InlineData("LICENSE", "\uFEFFMIT License\n", "MIT License")]
+        [InlineData("LICENSE.md", "# Vendor License\n", "Vendor License")]
+        // No usable title, so the package name is used
+        [InlineData("LICENSE.txt", "Copyright 2026 Example Corp.\nAll rights reserved.", "testpackage License")]
+        [InlineData("LICENSE.txt", "(c) Example Corp\n", "testpackage License")]
+        [InlineData("LICENSE.txt", "You may use this software freely.\n", "testpackage License")]
+        [InlineData("LICENSE.txt", "==========\nVendor License", "testpackage License")]
+        [InlineData("LICENSE.txt", " \n\n", "testpackage License")]
+        [InlineData("LICENSE.txt", "", "testpackage License")]
+        [InlineData("LICENSE.rtf", "Vendor License\n", "testpackage License")]
+        public async Task GetComponent_LicenseFile_UsesTitleAsLicenseName(string fileName, string contents, string expectedName)
+        {
+            Assert.Equal(expectedName, await GetLicenseFileNameAsync(fileName, contents).ConfigureAwait(true));
+        }
+
+        [Theory]
+        [InlineData(100, true)]
+        [InlineData(101, false)]
+        public async Task GetComponent_LicenseFile_LimitsTitleLength(int length, bool isUsed)
+        {
+            var title = new string('a', length);
+
+            var licenseName = await GetLicenseFileNameAsync("LICENSE.txt", title).ConfigureAwait(true);
+
+            Assert.Equal(isUsed ? title : "testpackage License", licenseName);
+        }
+
+        private static async Task<string> GetLicenseFileNameAsync(string fileName, string contents)
+        {
+            var nuspecFileContents = $@"<?xml version=""1.0"" encoding=""utf-8""?>
+                <package xmlns=""http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"">
+                <metadata>
+                    <id>testpackage</id>
+                    <license type=""file"">{fileName}</license>
+                </metadata>
+                </package>";
+
+            var mockFileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
+            {
+                { XFS.Path(@"c:\nugetcache\testpackage\1.0.0\testpackage.nuspec"), new MockFileData(nuspecFileContents) },
+                { XFS.Path(@"c:\nugetcache\testpackage\1.0.0\" + fileName), new MockFileData(Encoding.UTF8.GetBytes(contents)) },
+            });
+
+            var nugetService = new NugetV3Service(null,
+                mockFileSystem,
+                new List<string> { XFS.Path(@"c:\nugetcache") },
+                null,
+                new NullLogger(), false, includeLicenseText: true);
+
+            var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
+
+            return Assert.Single(component.Licenses).License.Name;
         }
 
         [Fact]
@@ -705,7 +763,7 @@ namespace CycloneDX.Tests
             var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
 
             Assert.Single(component.Licenses);
-            Assert.Equal("testpackage License", component.Licenses.First().License.Name);
+            Assert.Equal("The license", component.Licenses.First().License.Name);
             Assert.Equal(Convert.ToBase64String(licenseContents), component.Licenses.First().License.Text.Content);
             Assert.Equal("base64", component.Licenses.First().License.Text.Encoding);
             Assert.Equal("text/markdown", component.Licenses.First().License.Text.ContentType);
@@ -778,7 +836,7 @@ namespace CycloneDX.Tests
             var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
 
             Assert.Single(component.Licenses);
-            Assert.Equal("testpackage License", component.Licenses.First().License.Name);
+            Assert.Equal("The license", component.Licenses.First().License.Name);
             Assert.Equal(Convert.ToBase64String(licenseContents), component.Licenses.First().License.Text.Content);
             Assert.Equal("base64", component.Licenses.First().License.Text.Encoding);
             Assert.Equal("text/plain", component.Licenses.First().License.Text.ContentType);
@@ -818,7 +876,7 @@ namespace CycloneDX.Tests
             var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
 
             Assert.Single(component.Licenses);
-            Assert.Equal("testpackage License", component.Licenses.First().License.Name);
+            Assert.Equal("The license", component.Licenses.First().License.Name);
             Assert.Equal(Convert.ToBase64String(licenseContents), component.Licenses.First().License.Text.Content);
             Assert.Equal("base64", component.Licenses.First().License.Text.Encoding);
             Assert.Equal("text/markdown", component.Licenses.First().License.Text.ContentType);

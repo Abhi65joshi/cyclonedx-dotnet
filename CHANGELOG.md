@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Use the title inside a package's license file as the license name with `--include-license-text`, instead of
+  always using `<package id> License` (#1146).
+
 ## [6.3.2] - 2026-11-20
 
 ### Fixed

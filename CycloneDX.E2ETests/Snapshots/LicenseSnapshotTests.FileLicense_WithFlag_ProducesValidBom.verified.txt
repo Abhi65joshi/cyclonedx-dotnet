@@ -41,7 +41,7 @@
       </hashes>
       <licenses>
         <license>
-          <name>TestPkg.FileLicense License</name>
+          <name>MIT License</name>
           <text content-type="text/plain" encoding="base64">TUlUIExpY2Vuc2UKCkNvcHlyaWdodCAoYykgQ3ljbG9uZURYIEUyRSBUZXN0cwoKUGVybWlzc2lvbiBpcyBoZXJlYnkgZ3JhbnRlZCwgZnJlZSBvZiBjaGFyZ2UsIHRvIGFueSBwZXJzb24gb2J0YWluaW5nIGEgY29weSBvZiB0aGlzIHNvZnR3YXJlLg==</text>
         </license>
       </licenses>

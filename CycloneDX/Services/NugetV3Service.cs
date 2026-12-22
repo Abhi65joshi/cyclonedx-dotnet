@@ -421,9 +421,14 @@ namespace CycloneDX.Services
 
             byte[] licenseContent = await _fileSystem.File.ReadAllBytesAsync(licensePath).ConfigureAwait(false);
 
+            // Other file types (e.g. PDF or RTF) have no plain text title to read.
+            string title = contentType == "application/octet-stream"
+                ? null
+                : LicenseTitleReader.GetTitle(licenseContent, contentType == "text/markdown");
+
             return new License
             {
-                Name = $"{name} License",
+                Name = title ?? $"{name} License",
                 Text = new AttachedText
                 {
                     ContentType = contentType,

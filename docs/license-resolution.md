@@ -52,6 +52,10 @@ Reads the file referenced by `<license type="file">` from the local NuGet cache 
 it as base64-encoded `AttachedText` in `License{Name, Text}`. Skipped if the package does
 not use `<license type="file">` or the file is not found in the cache.
 
+`Name` is the first non-empty line of the file when it looks like a title (`.txt`, `.md` or no
+extension, at most 100 characters, not a sentence or copyright notice). Otherwise it is
+`<package id> License`.
+
 ### Phase 4 — License URL fallback
 
 Emits `License{Name="Unknown - See URL", Url=<licenseUrl>}` if `<licenseUrl>` is present,
